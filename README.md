@@ -4,6 +4,8 @@ Log your daily activities (travel, food, home energy, shopping) and Eco Footprin
 carbon footprint in **kg CO₂e**, tells you whether the day was **good or bad** compared with the
 1.5 °C sustainable target, and suggests personalised "greener swaps" with the exact saving.
 
+**Live site:** https://eco-footprint-1w81.onrender.com (free hosting: the first visit after a quiet spell can take up to a minute to wake up)
+
 Built for the course **Object Oriented Programming with Java (25AIAEC37)**, RIT Bangalore.
 
 ![Dashboard](screenshots/dashboard.png)
