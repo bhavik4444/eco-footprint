@@ -4,119 +4,114 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Eco Footprint</title>
-  <meta name="description" content="Personal carbon footprint calculator - log your day, see your CO2, get greener swaps.">
+  <meta name="description" content="Log your day and see how much CO2 it added to the air, with swaps that would cut it.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><img src="favicon.svg" alt="" width="28" height="28"> Eco Footprint</div>
-  <div class="user" id="userChip" hidden>
-    <span id="userName"></span>
-    <button class="link" id="switchUser" type="button">switch</button>
-  </div>
+<header class="bar">
+  <a class="brand" href="/"><img src="favicon.svg" alt="" width="22" height="22">Eco Footprint</a>
+  <p class="who" id="userChip" hidden><span class="who-pre">Logged in as </span><b id="userName"></b> <button class="link" id="switchUser" type="button">Switch</button></p>
 </header>
 
-<main>
-  <!-- Welcome / sign-in -->
-  <section class="welcome card" id="welcome">
-    <h1>How heavy was your day<br>on the planet?</h1>
-    <p>Log what you did today: how you travelled, what you ate, the energy you used and what you bought.
-      Eco Footprint works out your carbon footprint in kg CO<sub>2</sub>e, tells you whether it's good or bad,
-      and suggests swaps that would cut it.</p>
-    <form id="nameForm" class="row">
-      <input id="nameInput" maxlength="30" placeholder="Pick a nickname" required pattern="[A-Za-z0-9_ .-]{2,30}" autocomplete="nickname">
-      <button class="btn">Start tracking</button>
-    </form>
-    <p class="hint">No password needed. Your nickname keeps your log separate from others.</p>
-  </section>
+<main class="layout">
+  <!-- The column: every logged activity stacks up here -->
+  <aside class="air" aria-label="Your footprint as a column">
+    <div class="column" id="column">
+      <div class="marks" id="marks"></div>
+      <div class="stack" id="stack"></div>
+    </div>
+    <p class="air-note" id="airNote">Each block is one thing you logged. Taller block, more CO<sub>2</sub>.</p>
+    <p class="air-key">The green line is the 1.5&nbsp;°C budget of 6.3&nbsp;kg a day.</p>
+  </aside>
 
-  <div class="grid" id="app" hidden>
-    <!-- Log activity -->
-    <section class="card" id="logCard">
-      <h2>Log an activity</h2>
-      <div class="tabs" role="tablist" id="tabs"></div>
-      <form id="activityForm">
-        <label>Activity
-          <select id="subtype"></select>
-        </label>
-        <div class="row">
-          <label class="grow">Quantity
-            <input id="quantity" type="number" min="0" step="any" inputmode="decimal" required>
-          </label>
-          <span class="unit" id="unit">km</span>
+  <div class="content">
+    <section class="welcome" id="welcome">
+      <h1>How heavy was your day?</h1>
+      <p class="lede">Log how you travelled, what you ate, the power you used and what you bought.
+        Eco Footprint turns each one into kilograms of CO<sub>2</sub>, stacks them up against the 1.5&nbsp;°C budget,
+        and tells you which swap would cut the most.</p>
+      <form id="nameForm" class="name-form">
+        <label for="nameInput">Pick a nickname to start</label>
+        <div class="inline">
+          <input id="nameInput" maxlength="30" required pattern="[A-Za-z0-9_ .\-]{2,30}" autocomplete="nickname" placeholder="e.g. aarav">
+          <button class="btn">Start my log</button>
         </div>
-        <label class="check" id="optionWrap"><input type="checkbox" id="option"> <span id="optionLabel"></span></label>
-        <label>Date
-          <input id="date" type="date">
-        </label>
-        <p class="preview" id="preview"></p>
-        <button class="btn wide">Add to log</button>
-        <p class="error" id="formError" role="alert"></p>
+        <p class="fine">No password. The nickname only keeps your log apart from other people's.</p>
       </form>
-
-      <h3>Log for <span id="logDate"></span></h3>
-      <ul class="log" id="log"></ul>
     </section>
 
-    <!-- Result -->
-    <section class="card result" id="resultCard">
-      <div class="result-head">
-        <h2>Your footprint</h2>
-        <div class="seg" id="range">
-          <button type="button" data-days="1" class="on">Day</button>
-          <button type="button" data-days="7">7-day avg</button>
+    <div id="app" hidden>
+      <section class="readout" aria-live="polite">
+        <div class="range" id="range" role="group" aria-label="Show">
+          <button type="button" data-days="1" aria-pressed="true">Today</button>
+          <button type="button" data-days="7" aria-pressed="false">7-day average</button>
         </div>
-      </div>
-      <div class="big"><span id="perDay">0</span><small> kg CO<sub>2</sub>e / day</small></div>
-      <div class="verdict" id="verdict"></div>
-      <p class="msg" id="ratingMsg"></p>
+        <p class="kg"><span id="perDay">0</span><span class="kg-unit">kg CO<sub>2</sub>e<span id="perLabel"> today</span></span></p>
+        <p class="verdict" id="verdict"></p>
+        <p class="rate" id="rateLine"></p>
+      </section>
 
-      <div class="compare" id="compare"></div>
-
-      <div class="split">
-        <div id="donut" class="donut"></div>
-        <ul class="legend" id="legend"></ul>
-      </div>
-      <div class="facts">
-        <div><b id="yearly">0</b><span>tonnes / year at this rate</span></div>
-        <div><b id="trees">0</b><span>trees to absorb a year of it</span></div>
-      </div>
-    </section>
-
-    <!-- Tips -->
-    <section class="card" id="tipsCard">
-      <h2>Greener swaps</h2>
-      <ol class="tips" id="tips"></ol>
-    </section>
-
-    <!-- History -->
-    <section class="card" id="historyCard">
-      <div class="result-head">
-        <h2>Last 7 days</h2>
-        <form id="goalForm" class="goal">
-          <label>Daily goal <input id="goal" type="number" min="1" max="100" step="0.1"> kg</label>
-          <button class="btn small">Save</button>
+      <section class="log" id="logSection">
+        <h2>Add to <span id="logDate">today</span></h2>
+        <div class="cats" id="tabs" role="tablist" aria-label="Category"></div>
+        <form id="activityForm" class="entry">
+          <label class="f-what">What
+            <select id="subtype"></select>
+          </label>
+          <label class="f-qty">How much
+            <span class="qty"><input id="quantity" type="number" min="0" step="any" inputmode="decimal" required><span class="unit" id="unit">km</span></span>
+          </label>
+          <label class="f-date">Day
+            <input id="date" type="date">
+          </label>
+          <div class="f-option" id="optionWrap">
+            <label class="check"><input type="checkbox" id="option"> <span id="optionLabel"></span></label>
+            <label class="people" id="peopleWrap" hidden>People at home <input id="people" type="number" min="1" max="20" value="3"></label>
+          </div>
+          <p class="preview" id="preview"></p>
+          <button class="btn f-add">Add</button>
+          <p class="error" id="formError" role="alert"></p>
         </form>
-      </div>
-      <div id="history" class="history"></div>
-    </section>
 
-    <!-- Community -->
-    <section class="card" id="communityCard">
-      <h2>Community</h2>
-      <p class="hint">Updated in the background by a Java worker thread every 30 seconds.</p>
-      <div class="facts" id="communityFacts"></div>
-      <ol class="leaders" id="leaders"></ol>
-    </section>
+        <ul class="entries" id="log"></ul>
+      </section>
+
+      <section class="swaps">
+        <h2>Swaps that would help most</h2>
+        <ol id="tips"></ol>
+      </section>
+
+      <section class="week">
+        <div class="week-head">
+          <h2>This week</h2>
+          <form id="goalForm" class="goal">
+            <label for="goal">Daily goal</label>
+            <input id="goal" type="number" min="1" max="100" step="0.1"><span>kg</span>
+            <button class="btn ghost">Save goal</button>
+          </form>
+        </div>
+        <div class="week-cols" id="history"></div>
+        <p class="fine" id="weekNote"></p>
+      </section>
+
+      <section class="community">
+        <h2>Everyone this week</h2>
+        <p id="communityLine"></p>
+        <table class="leaders">
+          <caption class="fine">Lowest average day first. Names are shortened.</caption>
+          <tbody id="leaders"></tbody>
+        </table>
+      </section>
+    </div>
   </div>
 </main>
 
-<footer>
-  Built with Java 17 &middot; com.sun.net.httpserver &middot; JDBC + H2 &middot; Emission factors: DEFRA 2024, CEA India, Poore &amp; Nemecek 2018
+<footer class="foot">
+  <p>Calculated by a Java server using emission factors from UK DEFRA 2024, India's Central Electricity Authority and Poore &amp; Nemecek (2018).</p>
 </footer>
 <script src="app.js"></script>
 </body>
