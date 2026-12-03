@@ -21,6 +21,7 @@ import java.time.LocalDate;
 public abstract class Activity implements Calculable, Describable, Comparable<Activity> {
 
     private long id;                        // private: only reachable through getters (encapsulation)
+    private boolean essential;              // true for the daily essentials added automatically
     private final String username;
     private final LocalDate date;
     protected final String subtype;         // protected: visible to subclasses
@@ -82,6 +83,10 @@ public abstract class Activity implements Calculable, Describable, Comparable<Ac
     public final void setId(long id) {
         this.id = id;
     }
+
+    /** Daily essentials (meals, tea, home energy) are added for the user each day and can be removed. */
+    public boolean isEssential() { return essential; }
+    public void setEssential(boolean essential) { this.essential = essential; }
 
     public String getUsername() { return username; }
     public LocalDate getDate() { return date; }

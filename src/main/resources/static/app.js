@@ -49,6 +49,7 @@ async function init() {
   $('date').addEventListener('change', refresh);
   $('activityForm').addEventListener('submit', addActivity);
   $('goalForm').addEventListener('submit', saveGoal);
+  $('useGoal').addEventListener('click', useSuggestedGoal);
   $('nameForm').addEventListener('submit', (e) => { e.preventDefault(); signIn($('nameInput').value.trim()); });
   $('switchUser').addEventListener('click', () => { storage('eco-user', null); location.href = '/'; });
   $('range').addEventListener('click', (e) => {
@@ -135,6 +136,7 @@ async function refresh(animate = false) {
   const items = await loadLog();
   await loadSummary(items, animate);
   loadHistory();
+  loadInsights();
 }
 
 // ---------------------------------------------------------------- the column
@@ -161,10 +163,13 @@ async function loadLog() {
   $('log').innerHTML = items.length ? items.map((a) => `
     <li>
       <span class="sw" style="--c:${COLORS[a.category]}"></span>
-      <span class="what">${esc(a.label)}<small>${fmt(a.quantity)} ${esc(one(a.quantity, a.unit))}${a.note ? ', ' + esc(a.note) : ''}</small></span>
+      <span class="what">${esc(a.label)}<small>${fmt(a.quantity)} ${esc(one(a.quantity, a.unit))}${a.note ? ', ' + esc(a.note) : ''}${a.essential ? '<span class="ess">daily essential</span>' : ''}</small></span>
       <span class="amt">${fmt(a.emission)} kg</span>
       <button class="del" data-id="${a.id}" aria-label="Remove ${esc(a.label)}">Remove</button>
     </li>`).join('') : `<li class="empty">Nothing logged ${isToday ? 'today' : 'for this day'} yet. Start with how you got around.</li>`;
+  $('essentialsNote').textContent = items.some((a) => a.essential)
+    ? 'Daily essentials are added for you each day: three meals, two cups of tea and your share of home power and cooking gas. Remove any that don\'t fit your day and log what you really had.'
+    : '';
   $('log').querySelectorAll('.del').forEach((b) => b.onclick = () => removeActivity(b.dataset.id));
   return items;
 }
@@ -225,6 +230,65 @@ async function loadHistory() {
   $('weekNote').textContent = logged.length
     ? `${under} of ${logged.length} logged days were within your ${fmt(h.goal)} kg goal (the dashed line).`
     : 'Days you log will show up here, measured against your goal.';
+}
+
+// ---------------------------------------------------------------- analysis + plan
+let insight = null;
+async function loadInsights() {
+  const r = insight = await api('/api/insights?' + q({ user, date: $('date').value }));
+  $('patterns').hidden = !r.loggedDays;
+  if (!r.loggedDays) return;
+
+  $('profile').innerHTML = `<b>${esc(r.profile.title)}.</b> ${esc(r.profile.detail)}`;
+
+  const max = Math.max(...r.categories.map((c) => Math.max(c.perDay, c.budget))) * 1.1;
+  $('budget').innerHTML = r.categories.map((c) => {
+    const over = c.perDay > c.budget;
+    return `<div class="row" role="listitem">
+      <span class="name">${esc(c.label)}</span>
+      <span class="track"><i class="fill" style="width:${(c.perDay / max) * 100}%;--c:${COLORS[c.category]}"></i>
+        <i class="cap" style="left:${(c.budget / max) * 100}%" title="Budget share: ${fmt(c.budget)} kg"></i></span>
+      <span class="num${over ? ' over' : ''}">${fmt(c.perDay)} <small>of ${fmt(c.budget)} kg</small></span></div>`;
+  }).join('') + '<p class="fine budget-key">Average kg a day in each part of your life. The tick is that part\'s share of the 6.3 kg budget.</p>';
+
+  $('findings').innerHTML = r.findings.map((f) => `<li>${esc(f)}</li>`).join('');
+
+  $('plan').innerHTML = r.plan.length ? r.plan.map((p, i) => `
+    <li><label>
+      <input type="checkbox" data-kg="${p.perDay}" ${i < 3 ? 'checked' : ''}>
+      <span class="step"><b>${esc(p.title)}</b><span class="why">${esc(p.detail)}</span></span>
+      <span class="save">${p.oneOff
+        ? `<strong>−${fmt(p.total)} kg</strong><span>each time</span>`
+        : `<strong>−${fmt(p.perDay)} kg</strong><span>a day, ${p.perYear.toLocaleString('en-IN')} kg a year</span>`}</span>
+    </label></li>`).join('') : '<li class="empty">Nothing to cut yet. Log a few more days of travel and meals and a plan will appear here.</li>';
+  $('plan').querySelectorAll('input').forEach((b) => b.onchange = updatePlan);
+  updatePlan();
+
+  if (r.suggestedGoal && Math.abs(r.suggestedGoal - r.goal) > 0.05) {
+    $('nudgeText').textContent = `A realistic next goal is ${fmt(r.suggestedGoal)} kg a day, 15% under your current average. Get there, then aim lower.`;
+    $('goalNudge').hidden = false;
+  } else {
+    $('goalNudge').hidden = true;
+  }
+}
+
+function updatePlan() {
+  const r = insight;
+  const saved = [...$('plan').querySelectorAll('input:checked')].reduce((s, b) => s + +b.dataset.kg, 0);
+  if (!saved) {
+    $('planResult').textContent = r.plan.length ? 'Tick a step to see what it would do to your average day.' : '';
+    return;
+  }
+  const after = Math.max(0, r.avgPerDay - saved);
+  const band = r.bands.find((b) => after <= b.upTo);
+  const goalBit = after <= r.goal ? `That's within your ${fmt(r.goal)} kg goal.` : `That's still ${fmt(after - r.goal)} kg over your ${fmt(r.goal)} kg goal.`;
+  $('planResult').innerHTML = `With these steps your average day drops from <b>${fmt(r.avgPerDay)} kg</b> to <b>${fmt(after)} kg</b>, `
+    + `rated ${esc(band.label.toLowerCase())}. ${goalBit}`;
+}
+
+async function useSuggestedGoal() {
+  await api('/api/goal?' + q({ user }), { method: 'PUT', body: JSON.stringify({ goal: insight.suggestedGoal }) });
+  refresh();
 }
 
 async function loadCommunity() {

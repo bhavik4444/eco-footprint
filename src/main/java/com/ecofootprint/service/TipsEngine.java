@@ -43,9 +43,15 @@ public class TipsEngine {
         SWAPS.put("meal_mutton", new String[]{"meal_chicken", "Swap mutton for chicken"});
         SWAPS.put("meal_chicken", new String[]{"meal_veg", "Try a vegetarian meal"});
         SWAPS.put("meal_fish", new String[]{"meal_veg", "Try a vegetarian meal"});
+        SWAPS.put("meal_veg", new String[]{"meal_vegan", "Make some meals fully plant-based"});
         SWAPS.put("food_delivery", new String[]{"meal_veg", "Cook at home instead of ordering"});
         SWAPS.put("plastic_bottle", new String[]{null, "Carry a reusable bottle"});
         SWAPS.put("plastic_bag", new String[]{null, "Carry a cloth bag"});
+    }
+
+    /** The lower-carbon alternative for a subtype: [alternative key or null, advice], or null if none. */
+    static String[] swapFor(String subtype) {
+        return SWAPS.get(subtype);
     }
 
     public List<Tip> suggest(List<Activity> activities, double perDayKg, double dailyGoal) {

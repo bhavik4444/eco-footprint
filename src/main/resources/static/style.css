@@ -220,6 +220,43 @@ input:focus, select:focus { border-color: var(--ink); outline: none; box-shadow:
 .swaps .save span { font-size: .8rem; color: var(--ink-2); }
 .swaps .save .meter { display: block; height: 4px; line-height: 0; font-size: 0; background: var(--good); margin: .4rem 0 0 auto; border-radius: 2px; }
 
+/* ---------------- essentials badge */
+.entries .ess { display: inline-block; margin-left: .5rem; padding: 0 .4rem; border: 1px solid var(--line); border-radius: 4px; font-size: .75rem; color: var(--ink-2); }
+#essentialsNote { margin-top: .8rem; max-width: 40rem; }
+
+/* ---------------- patterns: analysis + plan */
+h3 { font-size: 1.1rem; font-weight: 750; font-stretch: 118%; margin: 2.2rem 0 .3rem; }
+.profile { font-size: 1.2rem; max-width: 36rem; }
+.profile b { font-weight: 750; font-stretch: 112%; }
+.budget { margin: 1.4rem 0 1.2rem; }
+.budget .row { display: grid; grid-template-columns: 7.5rem 1fr 7.5rem; gap: 1rem; align-items: center; padding: .35rem 0; }
+.budget .name { font-size: .95rem; }
+.budget .track { position: relative; height: 14px; background: var(--mist-2); border-radius: 3px; }
+.budget .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 3px; max-width: 100%; }
+.budget .cap { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 2px solid var(--good); }
+.budget .num { text-align: right; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.budget .num small { font-weight: 400; color: var(--ink-2); font-size: .8rem; }
+.budget .num.over { color: var(--smog); }
+.budget-key { margin-top: .4rem; }
+.findings { margin: 0; padding: 0 0 0 1.1rem; max-width: 40rem; }
+.findings li { padding: .3rem 0; }
+.findings li::marker { color: var(--ink-2); }
+.plan { list-style: none; padding: 0; margin: .8rem 0 0; border-top: 1px solid var(--line); }
+.plan li { border-bottom: 1px solid var(--line); }
+.plan label { display: grid; grid-template-columns: 1.4rem 1fr 9.5rem; gap: .3rem 1rem; padding: .9rem 0; cursor: pointer; align-items: start; }
+.plan input { width: 1.1rem; height: 1.1rem; margin: .2rem 0 0; accent-color: var(--good); }
+.plan .step b { display: block; font-weight: 700; }
+.plan .why { display: block; color: var(--ink-2); font-size: .92rem; }
+.plan .save { text-align: right; }
+.plan .save strong { display: block; font-size: 1.2rem; font-stretch: 118%; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
+.plan .save span { font-size: .78rem; color: var(--ink-2); }
+.plan li:has(input:not(:checked)) .save strong { color: var(--ink-2); }
+.plan .empty { color: var(--ink-2); padding: 1rem 0; }
+.plan-result { margin-top: 1.1rem; font-size: 1.1rem; max-width: 38rem; }
+.plan-result b { font-stretch: 112%; }
+.nudge { color: var(--ink-2); max-width: 38rem; }
+.nudge .btn { margin-left: .3rem; }
+
 /* ---------------- week */
 .week-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
 .goal { display: flex; align-items: center; gap: .45rem; font-size: .9rem; color: var(--ink-2); }
@@ -273,6 +310,11 @@ input:focus, select:focus { border-color: var(--ink); outline: none; box-shadow:
   .f-add { justify-self: stretch; }
   .swaps li { grid-template-columns: 1fr 6.5rem; gap: .3rem .8rem; }
   .week-cols { gap: .3rem; }
+  .budget .row { grid-template-columns: 4.8rem 1fr auto; gap: .6rem; }
+  .budget .num { white-space: nowrap; }
+  .plan label { grid-template-columns: 1.4rem 1fr; }
+  .plan .save { grid-column: 2; text-align: left; }
+  .plan .save strong { display: inline; margin-right: .4rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stack { transition: none; }

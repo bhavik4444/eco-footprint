@@ -9,8 +9,10 @@ import com.ecofootprint.model.EmissionFactors;
 import com.ecofootprint.model.EnergyActivity;
 import com.ecofootprint.model.FoodActivity;
 import com.ecofootprint.model.ShoppingActivity;
+import com.ecofootprint.service.DailyEssentials;
 import com.ecofootprint.service.FootprintCalculator;
 import com.ecofootprint.service.FootprintReport;
+import com.ecofootprint.service.InsightsEngine;
 import com.ecofootprint.threads.CommunityStatsWorker;
 
 import java.time.LocalDate;
@@ -44,6 +46,7 @@ public final class Handlers {
         m.put("date", a.getDate().toString());
         m.put("description", a.describe());
         m.put("type", a.getClass().getSimpleName());   // shows which subclass was created
+        m.put("essential", a.isEssential());
         if (a instanceof FoodActivity f && f.isLocallySourced()) m.put("note", "local");
         if (a instanceof ShoppingActivity s && s.isSecondHand()) m.put("note", "second-hand");
         if (a instanceof EnergyActivity e && e.getHouseholdSize() > 1) m.put("note", "shared by " + e.getHouseholdSize());
@@ -86,15 +89,20 @@ public final class Handlers {
     public static class ActivitiesHandler extends ApiHandler {
         private final ActivityRepository repo;
         private final CommunityStatsWorker stats;
+        private final DailyEssentials essentials;
 
-        public ActivitiesHandler(ActivityRepository repo, CommunityStatsWorker stats) {
+        public ActivitiesHandler(ActivityRepository repo, CommunityStatsWorker stats, DailyEssentials essentials) {
             this.repo = repo;
             this.stats = stats;
+            this.essentials = essentials;
         }
 
         @Override
         protected Object get(Request req) {
-            return toMaps(repo.findByUserAndDate(req.require("user"), req.dateParam("date")));
+            String user = req.require("user");
+            LocalDate date = req.dateParam("date");
+            essentials.ensure(user, date);            // first visit of the day adds meals, tea, home energy
+            return toMaps(repo.findByUserAndDate(user, date));
         }
 
         @Override
@@ -130,10 +138,12 @@ public final class Handlers {
     // ------------------------------------------------------------------ GET /api/summary
     public static class SummaryHandler extends ApiHandler {
         private final ActivityRepository repo;
+        private final DailyEssentials essentials;
         private final FootprintCalculator calc = new FootprintCalculator();
 
-        public SummaryHandler(ActivityRepository repo) {
+        public SummaryHandler(ActivityRepository repo, DailyEssentials essentials) {
             this.repo = repo;
+            this.essentials = essentials;
         }
 
         @Override
@@ -144,6 +154,7 @@ public final class Handlers {
             if (days < 1 || days > 365) {
                 throw new IllegalArgumentException("days must be between 1 and 365");
             }
+            essentials.ensure(user, date.minusDays(days - 1L), date);
             List<Activity> list = repo.findByUserBetween(user, date.minusDays(days - 1L), date);
 
             // average over the days that actually have data (HashSet removes duplicates)
@@ -156,6 +167,7 @@ public final class Handlers {
             Map<String, Object> out = report.toMap();
             out.put("activityCount", list.size());
             out.put("top", toMaps(calc.topEmitters(list, 3)));
+            out.put("essentialsKg", essentials.dailyKg());
             return out;
         }
     }
@@ -163,10 +175,12 @@ public final class Handlers {
     // ------------------------------------------------------------------ GET /api/history
     public static class HistoryHandler extends ApiHandler {
         private final ActivityRepository repo;
+        private final DailyEssentials essentials;
         private final FootprintCalculator calc = new FootprintCalculator();
 
-        public HistoryHandler(ActivityRepository repo) {
+        public HistoryHandler(ActivityRepository repo, DailyEssentials essentials) {
             this.repo = repo;
+            this.essentials = essentials;
         }
 
         @Override
@@ -175,6 +189,7 @@ public final class Handlers {
             int days = req.param("days") == null ? 7 : Math.min(60, Integer.parseInt(req.param("days")));
             LocalDate end = req.dateParam("date");
             LocalDate start = end.minusDays(days - 1L);
+            essentials.ensure(user, start, end);
 
             TreeMap<LocalDate, Double> totals = calc.dailyTotals(repo.findByUserBetween(user, start, end));
             List<Map<String, Object>> series = new ArrayList<>();
@@ -188,6 +203,29 @@ public final class Handlers {
             out.put("goal", repo.getDailyGoal(user));
             out.put("series", series);
             return out;
+        }
+    }
+
+    // ------------------------------------------------------------------ GET /api/insights
+    /** Analysis of the last 14 days: patterns, budget shares and a personal reduction plan. */
+    public static class InsightsHandler extends ApiHandler {
+        private static final int PERIOD = 14;
+        private final ActivityRepository repo;
+        private final DailyEssentials essentials;
+        private final InsightsEngine engine = new InsightsEngine();
+
+        public InsightsHandler(ActivityRepository repo, DailyEssentials essentials) {
+            this.repo = repo;
+            this.essentials = essentials;
+        }
+
+        @Override
+        protected Object get(Request req) {
+            String user = req.require("user");
+            LocalDate end = req.dateParam("date");
+            LocalDate start = end.minusDays(PERIOD - 1L);
+            essentials.ensure(user, start, end);
+            return engine.analyse(repo.findByUserBetween(user, start, end), end, PERIOD, repo.getDailyGoal(user));
         }
     }
 

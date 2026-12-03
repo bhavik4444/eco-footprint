@@ -27,6 +27,16 @@ public interface ActivityRepository {
 
     void setDailyGoal(String username, double goal);
 
+    /**
+     * Adds the given daily essentials for one day, but only the first time that
+     * day is seen for the user. Returns false if the day already had them
+     * (so deleting an essential never brings it back).
+     */
+    boolean addEssentialsOnce(String username, LocalDate day, List<Activity> essentials);
+
+    /** First day the user used the app; set to {@code day} if it isn't known yet. */
+    LocalDate startDay(String username, LocalDate day);
+
     /** username -> average kg per active day over the last N days (for the leaderboard). */
     Map<String, Double> averageDailyByUser(int lastDays);
 }

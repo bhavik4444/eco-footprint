@@ -38,6 +38,7 @@ public enum Rating {
         return VERY_HIGH;
     }
 
+    public double getUpperLimit() { return upperLimit; }
     public String getLabel() { return label; }
     public String getColor() { return color; }
     public String getMessage() { return message; }

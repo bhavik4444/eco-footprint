@@ -56,6 +56,15 @@ public class DatabaseManager {
                     created_at    TIMESTAMP   DEFAULT CURRENT_TIMESTAMP
                 )""";
         String index = "CREATE INDEX IF NOT EXISTS idx_user_date ON activities(username, activity_date)";
+        // added later: older databases get the new columns/table without losing data
+        String essentialCol = "ALTER TABLE activities ADD COLUMN IF NOT EXISTS is_essential BOOLEAN DEFAULT FALSE";
+        String startDay = "ALTER TABLE users ADD COLUMN IF NOT EXISTS start_day DATE";
+        String essentialDays = """
+                CREATE TABLE IF NOT EXISTS essential_days (
+                    username VARCHAR(40) NOT NULL,
+                    log_date DATE        NOT NULL,
+                    PRIMARY KEY (username, log_date)
+                )""";
 
         // try-with-resources: Connection and Statement are closed automatically,
         // even if an exception is thrown (like a built-in "finally")
@@ -63,6 +72,9 @@ public class DatabaseManager {
             st.executeUpdate(users);
             st.executeUpdate(activities);
             st.executeUpdate(index);
+            st.executeUpdate(essentialCol);
+            st.executeUpdate(startDay);
+            st.executeUpdate(essentialDays);
         } catch (SQLException e) {
             throw new DataAccessException("Could not create tables", e);
         }

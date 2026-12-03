@@ -35,10 +35,18 @@ public class JdbcActivityRepository implements ActivityRepository {
     @Override
     public Activity save(Activity a, String option) {
         ensureUser(a.getUsername());
-        String sql = "INSERT INTO activities (username, category, subtype, quantity, option_value, emission, activity_date) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (Connection con = db.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (Connection con = db.getConnection()) {
+            return insert(con, a, option);
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not save activity", e);
+        }
+    }
+
+    /** One INSERT, shared by save() and addEssentialsOnce() so both use the same SQL. */
+    private Activity insert(Connection con, Activity a, String option) throws SQLException {
+        String sql = "INSERT INTO activities (username, category, subtype, quantity, option_value, emission, activity_date, is_essential) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, a.getUsername());
             ps.setString(2, a.getCategory().name());
             ps.setString(3, a.getSubtype());
@@ -46,6 +54,7 @@ public class JdbcActivityRepository implements ActivityRepository {
             ps.setString(5, option);
             ps.setDouble(6, a.calculateEmission());
             ps.setDate(7, Date.valueOf(a.getDate()));
+            ps.setBoolean(8, a.isEssential());
             ps.executeUpdate();                                // INSERT -> executeUpdate
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -53,9 +62,62 @@ public class JdbcActivityRepository implements ActivityRepository {
                 }
             }
             return a;
-        } catch (SQLException e) {
-            throw new DataAccessException("Could not save activity", e);
         }
+    }
+
+    @Override
+    public boolean addEssentialsOnce(String username, LocalDate day, List<Activity> essentials) {
+        ensureUser(username);
+        String mark = "INSERT INTO essential_days (username, log_date) VALUES (?, ?)";
+        try (Connection con = db.getConnection()) {
+            con.setAutoCommit(false);                          // transaction: the marker and the rows together
+            try (PreparedStatement ps = con.prepareStatement(mark)) {
+                ps.setString(1, normalise(username));
+                ps.setDate(2, Date.valueOf(day));
+                ps.executeUpdate();                            // fails with a duplicate key if already done
+                for (Activity a : essentials) {
+                    insert(con, a, optionOf(a));
+                }
+                con.commit();
+                return true;
+            } catch (SQLException e) {
+                con.rollback();
+                if ("23505".equals(e.getSQLState())) {         // 23505 = unique/primary key violation
+                    return false;
+                }
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not add daily essentials", e);
+        }
+    }
+
+    @Override
+    public LocalDate startDay(String username, LocalDate day) {
+        ensureUser(username);
+        String set = "UPDATE users SET start_day = ? WHERE username = ? AND start_day IS NULL";
+        String get = "SELECT start_day FROM users WHERE username = ?";
+        try (Connection con = db.getConnection();
+             PreparedStatement up = con.prepareStatement(set);
+             PreparedStatement ps = con.prepareStatement(get)) {
+            up.setDate(1, Date.valueOf(day));
+            up.setString(2, normalise(username));
+            up.executeUpdate();
+            ps.setString(1, normalise(username));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getDate(1) != null ? rs.getDate(1).toLocalDate() : day;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read start day", e);
+        }
+    }
+
+    /** The option string each subclass was created with, so it can be stored again. */
+    private static String optionOf(Activity a) {
+        if (a instanceof com.ecofootprint.model.EnergyActivity e) return String.valueOf(e.getHouseholdSize());
+        if (a instanceof com.ecofootprint.model.FoodActivity f) return String.valueOf(f.isLocallySourced());
+        if (a instanceof com.ecofootprint.model.ShoppingActivity s) return String.valueOf(s.isSecondHand());
+        return null;
     }
 
     @Override
@@ -208,6 +270,7 @@ public class JdbcActivityRepository implements ActivityRepository {
                     rs.getDouble("quantity"),
                     rs.getString("option_value"));
             a.setId(rs.getLong("id"));
+            a.setEssential(rs.getBoolean("is_essential"));
             return a;
         } catch (InvalidActivityException e) {
             // an old row no longer passes validation (e.g. factor removed) - skip it but keep running

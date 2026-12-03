@@ -1,6 +1,7 @@
 package com.ecofootprint.web;
 
 import com.ecofootprint.db.ActivityRepository;
+import com.ecofootprint.service.DailyEssentials;
 import com.ecofootprint.threads.CommunityStatsWorker;
 import com.sun.net.httpserver.HttpServer;
 
@@ -31,10 +32,13 @@ public class WebServer {
         });
         server.setExecutor(pool);
 
+        DailyEssentials essentials = new DailyEssentials(repo);   // one shared instance: its lock covers every thread
+
         server.createContext("/api/factors", new Handlers.FactorsHandler());
-        server.createContext("/api/activities", new Handlers.ActivitiesHandler(repo, stats));
-        server.createContext("/api/summary", new Handlers.SummaryHandler(repo));
-        server.createContext("/api/history", new Handlers.HistoryHandler(repo));
+        server.createContext("/api/activities", new Handlers.ActivitiesHandler(repo, stats, essentials));
+        server.createContext("/api/summary", new Handlers.SummaryHandler(repo, essentials));
+        server.createContext("/api/history", new Handlers.HistoryHandler(repo, essentials));
+        server.createContext("/api/insights", new Handlers.InsightsHandler(repo, essentials));
         server.createContext("/api/goal", new Handlers.GoalHandler(repo));
         server.createContext("/api/estimate", new Handlers.EstimateHandler());
         server.createContext("/api/community", new Handlers.CommunityHandler(stats));
