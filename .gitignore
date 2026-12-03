@@ -1,0 +1,7 @@
+target/
+data/
+_build/
+*.class
+.idea/
+.vscode/
+*.iml
