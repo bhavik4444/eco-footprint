@@ -6,7 +6,7 @@ carbon footprint in **kg CO₂e**, tells you whether the day was **good or bad**
 
 Built for the course **Object Oriented Programming with Java (25AIAEC37)**, RIT Bangalore.
 
-![Dashboard](docs/images/web-dashboard.png)
+![Dashboard](screenshots/dashboard.png)
 
 ## Tech stack
 | Layer | Technology |
@@ -51,6 +51,5 @@ java -cp target/eco-footprint.jar com.ecofootprint.desktop.EcoFootprintDesktop  
 | POST | `/api/estimate` | Calculate without saving |
 | GET | `/api/community` | Leaderboard (computed by background thread) |
 
-## Docs
-- [Project report (PDF)](docs/Eco_Footprint_Project_Report.pdf)
-- [Presentation guide](docs/Eco_Footprint_Presentation_Guide.docx)
+## Swing desktop version
+![Swing app](screenshots/swing.png)
